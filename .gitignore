@@ -1,0 +1,7 @@
+# rezultatele compilarii
+Debug/
+Release/
+
+# fisiere locale
+*.launch
+.settings/
