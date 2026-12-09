@@ -18,6 +18,7 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "gpio_driver.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -74,7 +75,7 @@ int main(void)
 {
 
   /* USER CODE BEGIN 1 */
-
+	  bool apasat_anterior = false;
   /* USER CODE END 1 */
 
   /* MCU Configuration--------------------------------------------------------*/
@@ -97,8 +98,9 @@ int main(void)
   MX_GPIO_Init();
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
-    char mesaj[] = "Salut de pe STM32!\r\n";
-    HAL_UART_Transmit(&huart2, (uint8_t *)mesaj, sizeof(mesaj) - 1, HAL_MAX_DELAY);
+  led_init();
+  button_init();
+  printf("S3: driver GPIO pe registre\r\n");
     /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -108,10 +110,12 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-	  printf("Contor: %lu\r\n", contor);
-	     contor++;
-	     HAL_GPIO_TogglePin(LD2_GPIO_Port, LD2_Pin);
-	     HAL_Delay(1000);
+	    bool apasat = button_is_pressed();
+	    led_set(apasat);
+	    if (apasat != apasat_anterior) {
+	      printf("Buton %s\r\n", apasat ? "apasat" : "eliberat");
+	      apasat_anterior = apasat;
+	    }
   }
   /* USER CODE END 3 */
 }
