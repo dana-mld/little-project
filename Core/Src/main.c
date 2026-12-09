@@ -18,11 +18,12 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
-#include "gpio_driver.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <stdio.h>
+#include <stdbool.h>
+#include "gpio_driver.h"
 
 /* USER CODE END Includes */
 
@@ -46,7 +47,8 @@ UART_HandleTypeDef huart2;
 
 /* USER CODE BEGIN PV */
 volatile uint32_t contor = 0;
-
+volatile uint32_t nr_intreruperi = 0;   // nr fronturi
+volatile bool eveniment_buton = false;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -101,7 +103,7 @@ int main(void)
   led_init();
   button_init();
   printf("S3: driver GPIO pe registre\r\n");
-    /* USER CODE END 2 */
+  /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
@@ -110,12 +112,11 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-	    bool apasat = button_is_pressed();
-	    led_set(apasat);
-	    if (apasat != apasat_anterior) {
-	      printf("Buton %s\r\n", apasat ? "apasat" : "eliberat");
-	      apasat_anterior = apasat;
+	    if (eveniment_buton) {
+	      eveniment_buton = false;
+	      printf("Fronturi detectate pana acum: %lu\r\n", nr_intreruperi);
 	    }
+	    HAL_Delay(1000);
   }
   /* USER CODE END 3 */
 }
@@ -226,6 +227,10 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(LD2_GPIO_Port, &GPIO_InitStruct);
 
+  /* EXTI interrupt init*/
+  HAL_NVIC_SetPriority(EXTI4_15_IRQn, 0, 0);
+  HAL_NVIC_EnableIRQ(EXTI4_15_IRQn);
+
   /* USER CODE BEGIN MX_GPIO_Init_2 */
 
   /* USER CODE END MX_GPIO_Init_2 */
@@ -233,6 +238,21 @@ static void MX_GPIO_Init(void)
 
 /* USER CODE BEGIN 4 */
 
+
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
+{
+  static uint32_t ultimul_front_ms = 0;
+
+  if (GPIO_Pin == B1_Pin) {
+    nr_intreruperi++;
+    uint32_t now = HAL_GetTick();
+    if ((now - ultimul_front_ms) >= 50U) {
+      ultimul_front_ms = now;
+      led_toggle();
+      eveniment_buton = true;
+    }
+  }
+}
 /* USER CODE END 4 */
 
 /**
